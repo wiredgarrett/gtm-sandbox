@@ -233,16 +233,15 @@ class TestCli(TempStore):
         vault = Path(self.tmp.name) / "vault"
         self.cli("done", "org")
         self.assertEqual(self.cli("sync", "--vault", str(vault), "--quiet"), 0)
-        self.assertTrue((vault / "GTM Roadmap" / "Dashboard.md").exists())
-        self.assertTrue((vault / "GTM Roadmap" / "Tasks" / "org.md").exists())
+        self.assertTrue((vault / "GTM Roadmap" / "Roadmap.md").exists())
 
     def test_vault_note_frontmatter_is_parseable(self):
         vault = Path(self.tmp.name) / "vault"
         self.cli("done", "org")
         self.cli("sync", "--vault", str(vault), "--quiet")
-        text = (vault / "GTM Roadmap" / "Tasks" / "org.md").read_text()
+        text = (vault / "GTM Roadmap" / "Roadmap.md").read_text()
         self.assertTrue(text.startswith("---\n"))
-        self.assertIn("done: true", text)
+        self.assertIn("gtm_xp:", text)
 
 
 if __name__ == "__main__":
