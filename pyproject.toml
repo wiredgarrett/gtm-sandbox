@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gtm-tracker"
+version = "0.1.0"
+description = "CLI tracker + Obsidian sync for the GTM AI Builder Roadmap"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+
+[project.scripts]
+gtm = "gtmtrack.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["gtmtrack*"]
