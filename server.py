@@ -177,6 +177,64 @@ def api_context():
     return app.response_class("\n".join(lines), mimetype="text/plain")
 
 
+
+@app.route("/api/chat-context")
+def api_chat_context():
+    """Serve the full chat context document with live status injected.
+    
+    This is designed to be used as a knowledge base document or system prompt
+    in Open WebUI (or any LLM interface). It includes:
+      - Instructions for how the AI should help Garrett
+      - Live current status (rank, XP, next tasks)  
+      - Complete roadmap with all phases and gates
+      - API endpoints for tool use
+    
+    Usage: curl http://192.168.1.170:8080/api/chat-context
+    """
+    store = get_store()
+    p = compute(store)
+    completed = store.completed_tasks()
+    passed = store.passed_gates()
+    into, need = level_bar(p)
+    scope_done, scope_total = _scope(p)
+
+    # Build status block
+    status_lines = [
+        f"Rank: {p.rank} (level {p.level})",
+        f"XP: {p.xp} ({into}/{need} to next rank)",
+        f"Gates passed: {len(p.gates_passed)}/6",
+        f"Tasks done: {scope_done}/{scope_total} in phases reached",
+        f"Week: {p.week}/24 | Streak: {p.streak_current}d (best {p.streak_best})",
+        f"Pacing: {'on track' if p.on_track else str(p.days_behind) + ' days behind'}",
+    ]
+    status_block = "\n".join(status_lines)
+
+    # Build next tasks block
+    current_phase_num = min(p.level, len(R.PHASES))
+    next_tasks_list = [t for t in R.ALL_TASKS.values() 
+                       if t.phase == current_phase_num and t.key not in completed]
+    sorted_next = sorted(next_tasks_list, key=lambda x: (x.week, x.key))[:8]
+    
+    if sorted_next:
+        next_lines = []
+        for i, t in enumerate(sorted_next, 1):
+            ev = f" — *{t.evidence}*" if t.evidence else ""
+            next_lines.append(f"{i}. **{t.title}** (w{t.week}, {t.xp}xp){ev}")
+        next_tasks = "\n".join(next_lines)
+    else:
+        next_tasks = "All tasks in current phase are complete! Move to the next gate."
+
+    # Read template and inject
+    template_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "chat-context.md")
+    with open(template_path, 'r') as f:
+        template = f.read()
+    
+    result = template.replace("{{STATUS_BLOCK}}", status_block)
+    result = result.replace("{{NEXT_TASKS}}", next_tasks)
+    
+    return app.response_class(result, mimetype="text/markdown")
+
+
 @app.route("/api/done", methods=["POST"])
 def api_done():
     """Mark a task as done."""
