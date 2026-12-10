@@ -1,0 +1,13 @@
+# Local model wrapper config — swapping models is a one-line change here.
+# The wrapper (serve.py) reads this and exposes an OpenAI-compatible API
+# at http://localhost:8000/v1 that forwards to LM Studio on :1234.
+
+provider: lmstudio          # only provider for now; swap = add another block
+base_url: http://localhost:1234/v1
+
+model: qwen-big             # <- change this line to swap models
+                           #    available: qwen-big, helios-4b, helios-unc
+
+defaults:
+  temperature: 0.2
+  max_tokens: 2048
